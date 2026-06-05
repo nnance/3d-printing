@@ -1,0 +1,12 @@
+# Core: build + extrude + export geometry and write .3mf
+trimesh
+shapely
+numpy
+matplotlib
+mapbox_earcut   # triangulation backend trimesh uses for extrude_polygon
+scipy           # trimesh normals / connectivity (loft, booleans)
+manifold3d      # boolean engine for union()/difference() (e.g. Gridfinity bins)
+
+# Only needed to verify_3mf() (reload a written file)
+networkx
+lxml
