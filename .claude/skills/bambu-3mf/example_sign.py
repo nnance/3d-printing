@@ -16,7 +16,9 @@ import bambu3mf as b
 HERE = os.path.dirname(os.path.abspath(__file__))
 
 # --- parameters (mm) -------------------------------------------------------
-W, H, T, R = 80.0, 160.0, 4.0, 8.0      # plate w/h/thickness/corner radius
+W, H, T, R = 80.0, 160.0, 2.0, 8.0      # plate w/h/thickness/corner radius
+                                         # (text is raised on top, so a thin
+                                         #  backing is enough — saves filament)
 HOLE_D, THROAT_W = 35.0, 16.0           # doorknob hole + side-slot width
 HOLE_CY = H - 38.0                       # hole center height (top stays solid)
 LINES = ["TRASH", "BIN"]
