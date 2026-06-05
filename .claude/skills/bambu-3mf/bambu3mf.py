@@ -174,47 +174,103 @@ GF_BASE_H = 4.75    # height of the chamfered foot profile
 GF_UNIT_H = 7.0     # vertical height unit ("U")
 # foot cross-section, bottom->top: (z, how far the edge is inset from full width)
 _GF_FOOT = [(0.0, 2.95), (0.8, 2.15), (2.6, 2.15), (GF_BASE_H, 0.0)]
+GF_LIP_H = 4.4      # stacking-lip height (matches the foot it cradles)
+
+
+def _profile_loft(w, h, r_out, profile, cx=0.0, cy=0.0):
+    """Loft a rounded-rect profile: profile = [(z, inset_from_outer), ...].
+
+    `inset` shrinks the rounded rect symmetrically (negative = grow). Used for
+    Gridfinity feet, sockets and lips. Rings are taken in ascending z.
+    """
+    rings = []
+    for z, inset in sorted(profile):
+        ww, hh = w - 2 * inset, h - 2 * inset
+        rings.append((rounded_rect_points(ww, hh, max(r_out - inset, 0.1),
+                                          cx - ww / 2, cy - hh / 2), z))
+    return loft(rings)
 
 
 def _gf_foot(cx, cy):
     """One chamfered Gridfinity foot, centered at (cx, cy)."""
     cell = GF_GRID - GF_CLEAR
-    rings = []
-    for z, off in _GF_FOOT:
-        w = cell - 2 * off
-        rings.append((rounded_rect_points(w, w, max(GF_R - off, 0.1),
-                                          cx - w / 2, cy - w / 2), z))
-    return loft(rings)
+    return _profile_loft(cell, cell, GF_R, _GF_FOOT, cx, cy)
 
 
-def gridfinity_bin(units_x, units_y, height_u, wall=1.2, floor=1.0):
+def gridfinity_bin(units_x, units_y, height_u, wall=1.2, floor=1.0,
+                   lip=True):
     """A spec-compatible Gridfinity bin: chamfered feet + hollow pocket.
 
     Footprint is units_x x units_y grid cells (42 mm pitch); total height is
-    height_u * 7 mm. One foot per cell so it seats in a baseplate. Returns a
-    single watertight mesh, centered at the origin in X/Y, bottom at z=0.
+    height_u * 7 mm. One foot per cell so it seats in a baseplate. With
+    `lip=True` the top rim gets a stacking lip (a socket that cradles the feet
+    of a bin stacked on top). Returns one watertight mesh, centered in X/Y,
+    bottom at z=0.
 
-    NOTE: this omits the upper stacking lip — bins seat in baseplates but
-    don't inter-stack. Ask if you need the lip added.
+    The lip follows the standard profile but exact stacking fit depends on
+    your printer/tolerances — confirm with a test print.
     """
     gw, gh = units_x * GF_GRID, units_y * GF_GRID
     total_h = height_u * GF_UNIT_H
+    iw, ih = gw - GF_CLEAR, gh - GF_CLEAR        # outer footprint (X/Y)
+    floor_z = GF_BASE_H + floor
 
     feet = [_gf_foot((i + 0.5) * GF_GRID, (j + 0.5) * GF_GRID)
             for i in range(units_x) for j in range(units_y)]
-
-    body_poly = rounded_rect(gw - GF_CLEAR, gh - GF_CLEAR, GF_R,
-                             GF_CLEAR / 2, GF_CLEAR / 2)
-    body = extrude(body_poly, total_h - GF_BASE_H, zbase=GF_BASE_H)
+    body = extrude(rounded_rect(iw, ih, GF_R, GF_CLEAR / 2, GF_CLEAR / 2),
+                   total_h - GF_BASE_H, zbase=GF_BASE_H)
     solid = union(feet + [body])
 
-    pocket = extrude(rounded_rect(gw - GF_CLEAR - 2 * wall,
-                                  gh - GF_CLEAR - 2 * wall, max(GF_R - wall, 0.5),
-                                  GF_CLEAR / 2 + wall, GF_CLEAR / 2 + wall),
-                     total_h, zbase=GF_BASE_H + floor)
+    if lip:
+        # cavity widens into a baseplate-style socket at the top rim:
+        # main wall -> 45 underside ramp up to the load ledge -> 45/vert/45
+        # socket opening (widest at the very top).
+        lw = wall - 0.2                          # thin lip wall at the opening
+        prof = [(floor_z, wall),
+                (total_h - GF_LIP_H - 2.4, wall),
+                (total_h - GF_LIP_H, wall + 2.4),     # ledge (load-bearing)
+                (total_h - GF_LIP_H + 1.9, lw + 0.7),
+                (total_h - 0.7, lw + 0.7),
+                (total_h + 1.0, lw)]
+        pocket = _profile_loft(iw, ih, GF_R, prof,
+                               GF_CLEAR / 2 + iw / 2, GF_CLEAR / 2 + ih / 2)
+    else:
+        pocket = extrude(rounded_rect(iw - 2 * wall, ih - 2 * wall,
+                                      max(GF_R - wall, 0.5),
+                                      GF_CLEAR / 2 + wall, GF_CLEAR / 2 + wall),
+                         total_h, zbase=floor_z)
+
     binmesh = difference(solid, pocket)
     binmesh.apply_translation([-gw / 2, -gh / 2, 0])  # center in X/Y
     return binmesh
+
+
+def gridfinity_baseplate(units_x, units_y, floor=1.2, clearance=0.25):
+    """A Gridfinity baseplate: a grid of foot-shaped sockets in a thin plate.
+
+    `clearance` (total, mm) is how much larger each socket is than a foot, so
+    bins drop in — tune it to your printer. Returns one watertight mesh,
+    centered in X/Y, bottom at z=0.
+    """
+    gw, gh = units_x * GF_GRID, units_y * GF_GRID
+    Tp = GF_BASE_H + floor
+    plate = extrude(rounded_rect(gw, gh, GF_R, 0, 0), Tp)
+
+    play = clearance / 2
+    socket_prof = [(z, off - play) for z, off in _GF_FOOT]
+    socket_prof.append((GF_BASE_H + 1.0, -play))     # poke above the top face
+    sockets = []
+    for i in range(units_x):
+        for j in range(units_y):
+            s = _profile_loft(GF_GRID - GF_CLEAR, GF_GRID - GF_CLEAR, GF_R,
+                              socket_prof, (i + 0.5) * GF_GRID,
+                              (j + 0.5) * GF_GRID)
+            s.apply_translation([0, 0, Tp - GF_BASE_H])
+            sockets.append(s)
+
+    plate = difference(plate, *sockets)
+    plate.apply_translation([-gw / 2, -gh / 2, 0])
+    return plate
 
 
 # ---------------------------------------------------------------------------
