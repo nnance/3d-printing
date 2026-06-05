@@ -24,7 +24,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 
 # ---- Dimensions (mm) -------------------------------------------------------
 W, H = 80.0, 160.0      # plate width / height
-T = 4.0                 # plate thickness
+T = 2.0                 # plate thickness (text is raised on top, so a thin
+                        # backing is fine — halved from 4 mm to save filament)
 R = 8.0                 # corner radius
 HOLE_D = 35.0           # doorknob hole diameter
 THROAT_W = 16.0         # width of the slot connecting hole to the top edge
