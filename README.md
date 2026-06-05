@@ -32,6 +32,18 @@ A multi-part, double-bladed Darth Maul lightsaber. The handle splits into upper 
 | `Blade Full.stl_1–4.stl` | Blade sections |
 | `Red Buton.stl` / `Silver Buton.stl` | Activation buttons |
 
+### 🗑️ TRASH BIN Door Hanger
+
+[`trash-door-hanger/`](trash-door-hanger/)
+
+A two-color doorknob hanger — black plate with raised white "TRASH / BIN" text, closed top, side-opening doorknob slot. Generated from code with the [`bambu-3mf`](.claude/skills/bambu-3mf/) skill.
+
+| File | Description |
+| --- | --- |
+| `TRASH-Door-Hanger.3mf` | Bambu Studio project — one object, two parts (plate + text) on separate filaments |
+| `trash-hanger-base.stl` / `trash-hanger-text.stl` | Plate and raised-text meshes |
+| `README.md` | Specs and print notes |
+
 ## Printing
 
 The `.3mf` files are Bambu Studio / OrcaSlicer projects with print settings, plate layout, and (where applicable) AMS color assignments already configured — open these for a turnkey print. The `.stl` files are the raw meshes if you'd rather slice them yourself in another tool.
