@@ -59,7 +59,7 @@ Some projects here (like the TRASH BIN hanger) are generated programmatically ra
 Builds printable Bambu Studio `.3mf` projects (and `.stl` meshes) from a short Python script:
 
 - **Flat / prismatic parts** — signs, labels, plaques, brackets, spacers, washers, panels, stencils, keychains, hooks. Build a 2D shape with [shapely](https://shapely.readthedocs.io/) and extrude it.
-- **Tapered / hollow parts** — via lofting + boolean ops, including spec-accurate **Gridfinity bins**.
+- **Tapered / hollow parts** — via lofting + boolean ops, including spec-accurate **Gridfinity bins** (with optional stacking lip) and **baseplates**.
 - **Multi-color / multi-part** — packages the result as a single Bambu object made of multiple parts, each assigned to its own filament/AMS slot (e.g. black plate + white text). This avoids Bambu's "multiple objects positioned at multiple heights" import error.
 
 It does **not** embed a print/filament profile — Bambu applies your current profile on open and you confirm the AMS slot mapping.
@@ -86,7 +86,8 @@ The library API and the worked examples live in the skill folder:
 | [`SKILL.md`](.claude/skills/bambu-3mf/SKILL.md) | What it does, how to use it, and the Bambu `.3mf` format notes |
 | [`bambu3mf.py`](.claude/skills/bambu-3mf/bambu3mf.py) | The library (geometry helpers + `.3mf` writer) |
 | `example_sign.py` | Two-color sign / door hanger |
-| `example_gridfinity.py` | Labeled two-color Gridfinity bin |
+| `example_gridfinity.py` | Labeled two-color Gridfinity bin (with stacking lip) |
+| `example_baseplate.py` | Gridfinity baseplate (grid of foot sockets) |
 
 ## License
 

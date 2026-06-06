@@ -47,7 +47,8 @@ Run scripts with `build/venv/bin/python <script>.py` (no need to activate).
 
 - **`example_sign.py`** — prismatic two-color doorknob hanger (plate + text).
 - **`example_gridfinity.py`** — labeled two-color Gridfinity bin (chamfered
-  feet via loft, hollow pocket via boolean, raised text label).
+  feet via loft, hollow pocket via boolean, stacking lip, raised text label).
+- **`example_baseplate.py`** — Gridfinity baseplate (grid of foot sockets).
 
 The essential prismatic pattern:
 
@@ -68,11 +69,12 @@ b.write_3mf("out.3mf",
 print(b.verify_3mf("out.3mf"))                           # (#geoms, watertight?)
 ```
 
-A Gridfinity bin in two lines (then add a label as a second part):
+A Gridfinity bin / baseplate in two lines (bin can take a label as part 2):
 
 ```python
 binmesh = b.gridfinity_bin(units_x=2, units_y=1, height_u=3)  # 84x42x21 mm
-# returns one watertight mesh, centered in X/Y, with a foot per cell.
+plate   = b.gridfinity_baseplate(units_x=3, units_y=2)        # 126x84 mm
+# each returns one watertight mesh, centered in X/Y.
 ```
 
 ## Library reference (`bambu3mf.py`)
@@ -85,7 +87,8 @@ binmesh = b.gridfinity_bin(units_x=2, units_y=1, height_u=3)  # 84x42x21 mm
 | `rounded_rect_points(w,h,r,...,n)` | fixed-count ring for lofting |
 | `loft(rings)` | bridge stacked rings → tapered/chamfered watertight mesh |
 | `union(meshes)` / `difference(a, *cut)` | manifold booleans (combine / hollow) |
-| `gridfinity_bin(ux, uy, hu, wall, floor)` | spec bin: feet + walls + pocket |
+| `gridfinity_bin(ux, uy, hu, wall, floor, lip)` | spec bin: feet + walls + pocket + stacking lip |
+| `gridfinity_baseplate(ux, uy, floor, clearance)` | plate with a foot socket per cell |
 | `write_3mf(path, parts, name, bed)` | single object, N parts, one extruder each |
 | `verify_3mf(path)` | reload → `(#geometries, all_watertight)` |
 | `preview_png(path, layers, xlim, ylim)` | fast top-view sanity render |
@@ -160,16 +163,24 @@ structure from a real Bambu file by `unzip -l` + reading `3D/3dmodel.model` and
 
 ## Gridfinity specifics
 
-`gridfinity_bin()` follows the standard: 42 mm grid pitch, 0.5 mm clearance,
-3.75 mm corner radius, a 4.75 mm chamfered foot **per cell** (so multi-unit
-bins seat in a baseplate), and 7 mm height units. It returns one watertight
-mesh centered in X/Y. Constants are exposed as `GF_GRID`, `GF_CLEAR`, `GF_R`,
-`GF_BASE_H`, `GF_UNIT_H` if you build custom Gridfinity geometry (e.g. a
-baseplate = a grid of foot-shaped sockets via `difference`).
+Follows the standard: 42 mm grid pitch, 0.5 mm clearance, 3.75 mm corner
+radius, a 4.75 mm chamfered foot **per cell** (so multi-unit bins seat in a
+baseplate), and 7 mm height units. Constants are exposed as `GF_GRID`,
+`GF_CLEAR`, `GF_R`, `GF_BASE_H`, `GF_UNIT_H`, `GF_LIP_H`. The shared building
+block is `_profile_loft(w, h, r, [(z, inset), ...])`, which lofts a
+rounded-rect profile — feet, sockets, and the lip are all expressed as
+`(z, inset-from-outer)` profiles.
 
-Current limitation: **no upper stacking lip** — bins drop into baseplates but
-don't inter-stack. Add a mirrored lip profile (another `loft` + `union`) if the
-user needs stacking.
+- `gridfinity_bin(ux, uy, hu, wall, floor, lip=True)` — feet + walls + pocket.
+  With `lip=True` the top rim becomes a baseplate-style socket (45° load ledge
+  + chamfered opening) so a bin's feet nest on top when stacked.
+- `gridfinity_baseplate(ux, uy, floor, clearance)` — a plate with one
+  foot-shaped socket per cell, carved with `difference`.
+
+**Tune for your printer / verify with a test print:** the stacking-lip
+engagement and the baseplate `clearance` (default 0.25 mm total) are
+tolerance-sensitive. Print one cell first and adjust `clearance` (and, if
+stacking is loose/tight, the lip) before committing to a big plate.
 
 ## What this skill does NOT do
 
